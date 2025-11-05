@@ -1,0 +1,118 @@
+<!doctype html>
+
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>نموذج تقديم</title>
+  <style>
+    :root{--accent:#06b6d4;--muted:#94a3b8}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Naskh Arabic',sans-serif}
+    html,body{height:100%;margin:0;color:#fff;overflow-x:hidden}
+    body{
+      background:url('https://images.unsplash.com/photo-1508057198894-247b23fe5ade?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat fixed;
+      backdrop-filter:blur(3px);
+    }
+    .wrap{min-height:100vh;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,0.45)}
+    .card{width:100%;max-width:720px;background:rgba(20,20,40,0.85);border-radius:20px;padding:28px;box-shadow:0 6px 30px rgba(0,0,0,0.8)}
+    h1{margin:0 0 12px 0;font-size:22px;color:#4ef3f7;text-align:center}
+    p.lead{text-align:center;margin:0 0 18px 0;color:var(--muted)}
+    .form-row{display:flex;gap:12px;flex-wrap:wrap}
+    input[type=text], textarea, select{flex:1;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.08);color:#fff;font-size:15px}
+    textarea{min-height:120px;resize:vertical}
+    .controls{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;justify-content:center}
+    button{background:var(--accent);border:none;color:#012; padding:10px 16px;border-radius:10px;font-weight:600;cursor:pointer;transition:transform 0.2s,background 0.3s}
+    button:hover{transform:scale(1.05);background:#5af0ff}
+    button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.2);color:var(--muted)}
+    .submissions{margin-top:18px;border-top:1px dashed rgba(255,255,255,0.1);padding-top:12px}
+    .item{padding:10px;border-radius:8px;background:rgba(255,255,255,0.05);margin-bottom:8px}
+    .meta{font-size:13px;color:var(--muted)}
+    .center-note{display:block;text-align:center;margin-top:8px;color:var(--muted)}
+    @media (max-width:520px){.form-row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>📝 نموذج تقديم</h1>
+      <p class="lead">اكتب اسمك ورسالتك ثم اضغط إرسال — ستُعرض التقديمات أسفل الصفحة وتحفظ محلياً في المتصفح.</p><div class="form-row">
+    <input id="name" type="text" placeholder="اسمك (مثال: تقديم staff subut)" autocomplete="off" />
+    <select id="role" title="نوع التقديم">
+      <option value="تقديم">تقديم</option>
+      <option value="staff">Staff</option>
+      <option value="subut">Subut</option>
+    </select>
+  </div>
+
+  <div style="margin-top:12px">
+    <textarea id="message" placeholder="اكتب اللي تريد (مثال: سبب التقديم أو نبذة عنك)"></textarea>
+  </div>
+
+  <div class="controls">
+    <button id="send">إرسال</button>
+    <button id="clear" class="secondary">مسح كل التقديمات</button>
+    <span class="center-note">🔒 جميع البيانات محفوظة في جهازك فقط (localStorage)</span>
+  </div>
+
+  <div class="submissions" id="list"></div>
+</div>
+
+  </div>  <script>
+    const nameEl = document.getElementById('name');
+    const msgEl = document.getElementById('message');
+    const roleEl = document.getElementById('role');
+    const listEl = document.getElementById('list');
+    const sendBtn = document.getElementById('send');
+    const clearBtn = document.getElementById('clear');
+    const STORAGE_KEY = 'simple_submissions_v1';
+
+    function load() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      try { return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
+    }
+    function save(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+
+    function render(){
+      const arr = load();
+      listEl.innerHTML = '';
+      if(arr.length === 0){ listEl.innerHTML = '<div class="meta">لا توجد تقديمات بعد.</div>'; return; }
+      arr.slice().reverse().forEach(item => {
+        const el = document.createElement('div'); el.className='item';
+        el.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>${escapeHtml(item.name)}</strong>
+            <span class="meta">${escapeHtml(item.role)} — ${new Date(item.t).toLocaleString('ar-EG')}</span>
+          </div>
+          <div style="margin-top:6px">${escapeHtml(item.message)}</div>
+        `;
+        listEl.appendChild(el);
+      });
+    }
+
+    function escapeHtml(s){ if(!s && s !== 0) return ''; return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    sendBtn.addEventListener('click', ()=>{
+      const name = nameEl.value.trim();
+      const message = msgEl.value.trim();
+      const role = roleEl.value;
+      if(!name){ alert('رجاءً اكتب اسمك.'); nameEl.focus(); return; }
+      if(!message){ alert('رجاءً اكتب رسالتك.'); msgEl.focus(); return; }
+      const arr = load();
+      arr.push({name, message, role, t: Date.now()});
+      save(arr);
+      render();
+      msgEl.value = '';
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      if(!confirm('هل تريد حذف كل التقديمات المخزنة محلياً؟')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    });
+
+    nameEl.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); msgEl.focus(); } });
+    msgEl.addEventListener('keydown', e => { if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); sendBtn.click(); } });
+
+    render();
+  </script></body>
+</html>
